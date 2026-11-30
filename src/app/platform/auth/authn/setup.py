@@ -1,6 +1,5 @@
 from app.platform.auth.authn.co_authn import CoAuthn
 from app.platform.auth.authn.constants import CSRF_STORAGE_PREFIX, SESSION_STORAGE_PREFIX
-from app.platform.auth.authn.core import SameSite
 from app.platform.auth.authn.transports.session.transport import SessionTransport
 from app.platform.auth.users.service import get_user_service
 from app.platform.config.settings import get_settings
@@ -24,7 +23,7 @@ def _session_transport() -> SessionTransport:
         max_sessions_per_user=settings.MAX_SESSIONS_PER_USER,
         cookie_path=settings.COOKIE_PATH,
         cookie_secure=settings.COOKIE_SECURE,
-        cookie_samesite=SameSite(settings.COOKIE_SAMESITE),
+        cookie_samesite=settings.COOKIE_SAMESITE,
     )
 
 
