@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, Integer, SmallInteger, String, Boolean
+from sqlalchemy import BigInteger, Boolean, Integer, SmallInteger, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.platform.constant.enums import AccountStatusEnum

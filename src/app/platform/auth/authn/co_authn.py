@@ -1,4 +1,4 @@
-from fastapi import Request, APIRouter
+from fastapi import APIRouter, Request
 
 from app.platform.auth.authn.core import Principal, Transport
 from app.platform.auth.authn.exceptions import UnauthenticatedException
@@ -11,7 +11,7 @@ logger = get_logger(__name__)
 
 
 class CoAuthn:
-    def __int__(
+    def __init__(
             self,
             transport: Transport,
             *,

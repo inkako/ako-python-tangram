@@ -114,11 +114,14 @@ class AuthenticationSettings(BaseSettings):
         "SESSION_TIMEOUT_MINUTES", default=30, cast=int,
     )
     MAX_SESSIONS_PER_USER: int = config("MAX_SESSIONS_PER_USER", default=1, cast=int)
-    REMEMBER_ME_ENABLED: bool = config("REMEMBER_ME_ENABLED", default=False, cast=bool)
-    REMEMBER_ME_DAYS: int = config("REMEMBER_ME_DAYS", default=7, cast=int)
+    REMEMBER_ME_DAYS: int = config("REMEMBER_ME_DAYS", default=None, cast=int)
+    ABSOLUTE_TIMEOUT_HOURS: int = config("SESSION_ABSOLUTE_TIMEOUT_HOURS", default=None, cast=int)
     SESSION_STORAGE: str = config("SESSION_STORAGE", default="redis")
-    SESSION_STORAGE_KEY_PREFIX: str = config("SESSION_STORAGE_KEY_PREFIX", default="session:")
-    CSRF_STORAGE_KEY_PREFIX: str = config("CSRF_STORAGE_KEY_PREFIX", default="csrf:")
+    SESSION_STORAGE_PREFIX: str = config("SESSION_STORAGE_PREFIX", default="session:")
+    COOKIE_PATH: str = config("COOKIE_PATH", default="/")
+    COOKIE_SECURE: bool = config("COOKIE_SECURE", default=True, cast=bool)
+    COOKIE_SAMESITE: str = config("COOKIE_SAMESITE", default="lax")
+    CSRF_STORAGE_PREFIX: str = config("CSRF_STORAGE_PREFIX", default="csrf:")
 
     # csrf settings
     CSRF_PROTECTION_ENABLED: bool = config(

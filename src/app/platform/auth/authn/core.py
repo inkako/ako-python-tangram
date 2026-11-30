@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter
 from fastapi.security import OAuth2PasswordRequestForm
@@ -20,17 +20,11 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-# Transport
-TransportName = Literal["session", "bearer"]
-
-# SameSite
-SameSite = Literal["lax", "strict", "none"]
-
 
 @dataclass
 class CookieConfig:
     secure: bool
-    samesite: SameSite
+    samesite: str
     path: str
 
 
@@ -80,8 +74,6 @@ class Transport(ABC):
             user_service: UserService,
     ):
         self.user_service = user_service
-
-    name: TransportName = "transport"
 
     def contributes_routes(self) -> APIRouter | None:
         return None

@@ -7,7 +7,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.platform.auth.authn.constants import CSRF_HEADER_NAME, REMEMBER_ME_META_KEY, SAFE_METHODS, SESSION_COOKIE_NAME
-from app.platform.auth.authn.core import AuthContext, Principal, SameSite, Transport, TransportName
+from app.platform.auth.authn.core import AuthContext, Principal, Transport
 from app.platform.auth.authn.exceptions import CSRFException
 from app.platform.auth.authn.transports.session.manager import SessionManager
 from app.platform.auth.authn.transports.session.routers import build_session_routes
@@ -28,16 +28,14 @@ class SessionTransport(Transport):
             csrf_enabled: bool,
             session_key_prefix: str,
             csrf_key_prefix: str | None = None,
-            key_secret: str | None = None,
+            secret_key: str | None = None,
             session_timeout_minutes: int,
-            absolute_timeout_enabled: bool | None = None,
             absolute_timeout_hours: int | None = None,
-            remember_me_enabled: bool | None = None,
             remember_me_days: int | None = None,
             max_sessions_per_user: int | None = None,
-            cookie_secure: bool = True,
-            cookie_samesite: SameSite = "lax",
             cookie_path: str = "/",
+            cookie_secure: bool = True,
+            cookie_samesite: str = "lax",
     ):
         super().__init__(user_service=user_service)
         self.manager = SessionManager(
@@ -45,19 +43,15 @@ class SessionTransport(Transport):
             csrf_enabled=csrf_enabled,
             session_key_prefix=session_key_prefix,
             csrf_key_prefix=csrf_key_prefix,
-            key_secret=key_secret,
+            secret_key=secret_key,
             session_timeout_minutes=session_timeout_minutes,
-            absolute_timeout_enabled=absolute_timeout_enabled,
             absolute_timeout_hours=absolute_timeout_hours,
-            remember_me_enabled=remember_me_enabled,
             remember_me_days=remember_me_days,
             max_sessions_per_user=max_sessions_per_user,
+            cookie_path=cookie_path,
             cookie_secure=cookie_secure,
             cookie_samesite=cookie_samesite,
-            cookie_path=cookie_path,
         )
-
-    name: TransportName = "session"
 
     @override
     def contributes_routes(self) -> APIRouter | None:
@@ -110,7 +104,7 @@ class SessionTransport(Transport):
             logger.warning("No session id found in cookies")
             return None
 
-        session_data = await self.manager.validate_session(session_id, auth_context.enforce_csrf)
+        session_data = await self.manager.validate_session(session_id)
         if session_data is None:
             logger.warning("Invalid session")
         if session_data is None:

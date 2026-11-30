@@ -15,7 +15,7 @@ from app.platform.auth.authn.constants import (
     CSRF_TOKEN_ID_META_KEY,
     REMEMBER_ME_META_KEY,
     SESSION_COOKIE_NAME,
-    USER_INDEX_SUFFIX,
+    USER_INDEX_INFIX,
     USER_INDEX_TTL_BUFFER_SECONDS,
 )
 from app.platform.auth.authn.core import SameSite
@@ -36,7 +36,7 @@ class SessionManager:
             csrf_enabled: bool,
             session_key_prefix: str,
             csrf_key_prefix: str | None = None,
-            key_secret: str | None = None,
+            secret_key: str | None = None,
             session_timeout_minutes: int,
             absolute_timeout_enabled: bool | None = None,
             absolute_timeout_hours: int | None = None,
@@ -51,7 +51,7 @@ class SessionManager:
         self.csrf_enabled = csrf_enabled
         self.session_key_prefix = session_key_prefix
         self.csrf_key_prefix = csrf_key_prefix
-        self.key_secret = key_secret
+        self.key_secret = secret_key
         self.session_timeout_minutes = timedelta(minutes=session_timeout_minutes)
         self.absolute_timeout_enabled = absolute_timeout_enabled
         self.absolute_timeout_hours = timedelta(hours=absolute_timeout_hours)
@@ -104,7 +104,7 @@ class SessionManager:
         return f"{self.csrf_key_prefix}{self._csrf_key(key)}"
 
     def _user_index_storage_key(self, user_id: Any) -> str:
-        user_index_prefix = f"{self.session_key_prefix}{USER_INDEX_SUFFIX}"
+        user_index_prefix = f"{self.session_key_prefix}{USER_INDEX_INFIX}"
         return f"{user_index_prefix}{user_id}"
 
     # ======================================================================
