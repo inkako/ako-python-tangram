@@ -3,8 +3,8 @@ from typing import TYPE_CHECKING, Annotated, Any
 from fastapi import APIRouter, Form, Request, Response
 
 from app.platform.auth.authn.dependencies import OAuth2FormDep
-from app.platform.auth.authn.exceptions import ForbiddenException
 from app.platform.dependency import AsyncSessionDep
+from app.platform.exception import ForbiddenException
 from app.platform.logging import get_logger
 from app.platform.util import is_cross_site
 
@@ -35,6 +35,7 @@ def build_session_routes(transport: "SessionTransport") -> APIRouter:
             request=request,
             response=response,
             form_data=form_data,
+            options={"remember_me": remember_me},
         )
 
     @router.post("/logout")
@@ -45,10 +46,9 @@ def build_session_routes(transport: "SessionTransport") -> APIRouter:
     ) -> dict[str, Any]:
         """Revoke the current session and clear the auth cookies (CSRF-protected).
 
-        Clears every configured transport's cookies, including a bearer refresh
-        cookie. A session that already expired has nothing left to protect, so
-        its cookies are cleared without a CSRF check. The body of
-        [complete_logout][crudauth.transports.session.transport.SessionTransport.complete_logout].
+        Delegates to :meth:`SessionTransport.complete_logout`, which terminates
+        the active session and clears its cookies. A session that already expired
+        has nothing left to protect, so its cookies are cleared without a CSRF check.
         """
 
         if is_cross_site(request):

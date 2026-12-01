@@ -1,15 +1,15 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from fastapi import APIRouter
 from fastapi.security import OAuth2PasswordRequestForm
 from starlette.requests import Request
 from starlette.responses import Response
 
-from app.platform.auth.authn.exceptions import UnauthenticatedException
 from app.platform.auth.users.models import User
 from app.platform.constant.enums import AccountStatusEnum
+from app.platform.exception import UnauthenticatedException
 from app.platform.logging import get_logger
 from app.platform.util import canonical_identifier, verify_password
 
@@ -19,6 +19,9 @@ if TYPE_CHECKING:
     from app.platform.auth.users.service import UserService
 
 logger = get_logger(__name__)
+
+# Valid values for the cookie ``SameSite`` attribute (mirrors Starlette).
+SameSite = Literal["lax", "strict", "none"]
 
 
 @dataclass
@@ -40,7 +43,7 @@ class AuthContext:
         if user_id in self._cache:
             return self._cache[user_id]
 
-        user = await user_service.get(self.db_session, user_id)
+        user = await user_service.get_by_id(self.db_session, user_id)
         self._cache[user_id] = user
         return user
 
@@ -50,7 +53,7 @@ class AuthContext:
             user_id: Any,
             user: User,
             metadata: dict[str, Any] | None = None,
-    ) -> Principal:
+    ) -> "Principal":
         """Construct a Principal, filling status flags from the user row."""
         return Principal(
             user_id=user_id,
@@ -63,7 +66,7 @@ class AuthContext:
 @dataclass(frozen=True)
 class Principal:
     user_id: Any
-    user: User = None
+    user: User | None = None
     is_superuser: bool = False
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -112,7 +115,7 @@ class Transport(ABC):
             user: User,
             options: dict[str, Any],
     ) -> dict[str, Any]:
-        raise NotImplementedError(f"The {self.name!r} transport doesn't issue login credentials.")
+        raise NotImplementedError(f"The {self.__class__.__name__!r} transport doesn't issue login credentials.")
 
     async def password_login(
             self,
@@ -134,7 +137,7 @@ class Transport(ABC):
             request,
             response,
             user,
-            options,
+            options or {},
         )
 
     @abstractmethod
@@ -142,4 +145,4 @@ class Transport(ABC):
             self,
             auth_context: AuthContext,
     ) -> Principal | None:
-        raise NotImplementedError(f"The {self.name!r} transport doesn't implement authenticate method.")
+        raise NotImplementedError(f"The {self.__class__.__name__!r} transport doesn't implement authenticate method.")

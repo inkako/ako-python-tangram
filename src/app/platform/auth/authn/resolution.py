@@ -17,7 +17,7 @@ class PrincipalResolver:
             db_session: AsyncSession,
             *,
             enforce_csrf: bool = True,
-    ) -> Principal:
+    ) -> Principal | None:
         """Resolve the principal for the given request and transport."""
         # cache todo
 

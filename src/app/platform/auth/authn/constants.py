@@ -3,12 +3,8 @@ from app.platform.constant.constants import SECONDS_PER_HOUR
 # ===========================================
 # Storage / storage
 # ===========================================
-# Root session storage key namespace prefix.
-SESSION_STORAGE_PREFIX = "session:"
 # Suffix appended to the prefix root for the per-user session index (redis).
 USER_INDEX_INFIX = "users:"
-# CSRF storage namespace prefix
-CSRF_STORAGE_PREFIX = "csrf:"
 
 CSRF_TOKEN_BYTES = 32
 

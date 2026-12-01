@@ -1,10 +1,11 @@
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 
 from app.platform.config.settings import get_settings
-from app.platform.exception.exceptions import CustomException
+from app.platform.exception.exceptions import DomainError
 from app.platform.exception.handlers import (
     domain_exception_handler,
+    http_exception_handler,
     request_validation_exception_handler,
     unhandled_exception_handler,
 )
@@ -48,7 +49,8 @@ def _register_exception_handlers(app: FastAPI):
     app.add_exception_handler(
         RequestValidationError, request_validation_exception_handler,
     )
-    app.add_exception_handler(CustomException, domain_exception_handler)
+    app.add_exception_handler(DomainError, domain_exception_handler)
+    app.add_exception_handler(HTTPException, http_exception_handler)
     app.add_exception_handler(Exception, unhandled_exception_handler)
 
     logger.debug("exception handlers registered")
@@ -57,7 +59,10 @@ def _register_exception_handlers(app: FastAPI):
 def create_app(
     router: APIRouter,
 ) -> FastAPI:
-    app = FastAPI()
+    app = FastAPI(
+        title=settings.APP_NAME,
+    )
+
     app.include_router(router)
 
     _register_middlewares(app)

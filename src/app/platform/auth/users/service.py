@@ -58,6 +58,13 @@ class UserService:
     ) -> User:
         return await self.user_repo.get(db_session, username=username)
 
+    async def get_by_id(
+            self,
+            db_session: AsyncSession,
+            user_id: int,
+    ) -> User | None:
+        return await self.user_repo.get(db_session, id=user_id)
+
 
 user_repo = get_user_repo()
 user_service = UserService(user_repo)

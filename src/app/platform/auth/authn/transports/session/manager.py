@@ -54,9 +54,13 @@ class SessionManager:
         self.key_secret = secret_key
         self.session_timeout_minutes = timedelta(minutes=session_timeout_minutes)
         self.absolute_timeout_enabled = absolute_timeout_enabled
-        self.absolute_timeout_hours = timedelta(hours=absolute_timeout_hours)
+        self.absolute_timeout_hours = (
+            timedelta(hours=absolute_timeout_hours) if absolute_timeout_hours is not None else None
+        )
         self.remember_me_enabled = remember_me_enabled
-        self.remember_me_days = timedelta(days=remember_me_days)
+        self.remember_me_days = (
+            timedelta(days=remember_me_days) if remember_me_days is not None else None
+        )
         self.max_sessions_per_user = max_sessions_per_user
         self.cookie_secure = cookie_secure
         self.cookie_samesite = cookie_samesite
@@ -160,7 +164,7 @@ class SessionManager:
             token_version: int | None = None,
     ) -> tuple[str, str]:
         """Create a new session."""
-        presented = request.headers.get(SESSION_COOKIE_NAME, "")
+        presented = request.cookies.get(SESSION_COOKIE_NAME, "")
         if presented:
             await self.terminate_session(presented, "replaced by new session")
 
@@ -291,10 +295,11 @@ class SessionManager:
     async def _user_sessions(self, user_id: str) -> list[tuple[str, SessionData]]:
         sessions: list[tuple[str, SessionData]] = []
         for session_id_raw in await self._user_session_ids(user_id):
-            session_storage_key = self._get_session_storage_key(session_id_raw, is_raw=False)
+            session_storage_key = self._get_session_storage_key(session_id_raw)
             session_data = await self.store.get(session_storage_key, SessionData)
             if session_data is None:
                 await self.store.srem(self._user_index_storage_key(user_id), session_id_raw)
+                continue
             sessions.append((session_id_raw, session_data))
         return sessions
 
@@ -340,7 +345,10 @@ class SessionManager:
             session_id: str,
             csrf_token: str,
     ) -> bool:
-        token_storage_key = self._get_csrf_storage_key(csrf_token)
+        # ``csrf_token`` is the raw token echoed back in the header; the token was
+        # stored under its keyed form (see ``_create_csrf_token``), so derive the
+        # storage key with ``is_raw=False`` to apply the same HMAC before lookup.
+        token_storage_key = self._get_csrf_storage_key(csrf_token, is_raw=False)
         token_data = await self.store.get(token_storage_key, CSRFToken)
         if token_data is None:
             return False

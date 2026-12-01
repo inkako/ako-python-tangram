@@ -36,7 +36,7 @@ class ApplicationSettings(BaseSettings):
     """
     Application settings
     """
-
+    NAME: str = config("APP_NAME", default="PYTHON SCAFFOLD")
     DEBUG: bool = config("DEBUG", default=False, cast=bool)
     APP_NAME: str = config("APP_NAME", default="TANGRAM PROJECT")
     APP_DESC: str = config("APP_DESC", default="A TANGRAM PROJECT")

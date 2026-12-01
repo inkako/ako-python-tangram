@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Request
 
+from app.platform.auth.authn.account.routers import build_account_routes
 from app.platform.auth.authn.core import Principal, Transport
-from app.platform.auth.authn.exceptions import UnauthenticatedException
 from app.platform.auth.authn.resolution import PrincipalResolver
 from app.platform.dependency import AsyncSessionDep
+from app.platform.exception import UnauthenticatedException
 from app.platform.logging import get_logger
-from app.platform.storage.base import AbstractStore
 
 logger = get_logger(__name__)
 
@@ -14,11 +14,8 @@ class CoAuthn:
     def __init__(
             self,
             transport: Transport,
-            *,
-            store: AbstractStore,
     ):
         self.transport = transport
-        self.store = store
         self._resolver = PrincipalResolver(self.transport)
 
     async def current_user(
@@ -36,5 +33,10 @@ class CoAuthn:
     def router(self) -> APIRouter:
         router = APIRouter()
 
+        routes = self.transport.contributes_routes()
+        account_routes = build_account_routes(self)
+
+        router.include_router(routes)
+        router.include_router(account_routes)
 
         return router
