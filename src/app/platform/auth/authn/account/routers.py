@@ -10,7 +10,7 @@ logger = get_logger(__name__)
 
 
 def build_account_routes(authn: SupportsCurrentUser) -> APIRouter:
-    router = APIRouter(tags=["account"])
+    router = APIRouter(tags=["Auth"])
 
     @router.get("/me")
     async def me(principal: Annotated[Principal, Depends(authn.current_user)]) -> dict:

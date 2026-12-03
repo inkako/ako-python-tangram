@@ -15,7 +15,7 @@ logger = get_logger(__name__)
 
 
 def build_session_routes(transport: "SessionTransport") -> APIRouter:
-    router = APIRouter(tags=["authentication"])
+    router = APIRouter(tags=["Auth"])
 
     @router.post("/login")
     async def login(
