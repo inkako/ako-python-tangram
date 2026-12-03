@@ -35,7 +35,7 @@ class SessionStorage(StrEnum):
     MEMORY = "memory"
 
 
-class CacheStorage(StrEnum):
+class StorageType(StrEnum):
     """Cache storage types."""
 
     REDIS = "redis"

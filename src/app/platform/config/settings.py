@@ -143,6 +143,9 @@ class DatabaseSettings(BaseSettings):
 
     POSTGRES_POOL_SIZE: int = config("POSTGRES_POOL_SIZE", default=20, cast=int)
     POSTGRES_MAX_OVERFLOW: int = config("POSTGRES_MAX_OVERFLOW", default=0, cast=int)
+    POSTGRES_POOL_PRE_PING: bool = config("POSTGRES_POOL_PRE_PING", default=True, cast=bool)
+    POSTGRES_POOL_RECYCLE: int = config("POSTGRES_POOL_RECYCLE", default=1800, cast=int)
+
 
     POSTGRES_ECHO: bool = config("POSTGRES_ECHO", default=False, cast=bool)
 
@@ -157,19 +160,19 @@ class DatabaseSettings(BaseSettings):
             f"@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DATABASE}"
         )
 
-class RedisSettings(BaseSettings):
+class StoreSettings(BaseSettings):
     """
-    Redis settings
+    Store settings
     """
 
-    REDIS_ENABLED: bool = config("REDIS_ENABLED", default=False, cast=bool)
-    REDIS_USER: str = config("REDIS_USER", default="redis")
-    REDIS_PASSWORD: str = config("REDIS_PASSWORD", default="redis")
-    REDIS_SERVER: str = config("REDIS_SERVER", default="localhost")
-    REDIS_PORT: int = config("REDIS_PORT", default=6379, cast=int)
-    REDIS_DATABASE: int = config("REDIS_DATABASE", default=0, cast=int)
-    REDIS_MAX_CONNECTIONS: int = config("REDIS_MAX_CONNECTIONS", default=50, cast=int)
-    REDIS_SOCKET_TIMEOUT: float = config("REDIS_SOCKET_TIMEOUT", default=5.0, cast=float)
+    STORE_ENABLED: bool = config("STORE_ENABLED", default=False, cast=bool)
+    STORE_REDIS_USERNAME: str = config("STORE_REDIS_USERNAME", default="redis")
+    STORE_REDIS_PASSWORD: str = config("STORE_REDIS_PASSWORD", default="redis")
+    STORE_REDIS_HOST: str = config("REDIS_HOST", default="localhost")
+    STORE_REDIS_PORT: int = config("REDIS_PORT", default=6379, cast=int)
+    STORE_REDIS_DB: int = config("REDIS_DATABASE", default=0, cast=int)
+    STORE_REDIS_CONNECT_TIMEOUT: float = config("REDIS_SOCKET_TIMEOUT", default=5.0, cast=float)
+    STORE_REDIS_POOL_SIZE: int = config("REDIS_MAX_CONNECTIONS", default=50, cast=int)
 
     @property
     def REDIS_URL(self) -> str:
@@ -178,9 +181,9 @@ class RedisSettings(BaseSettings):
             return direct_url
 
         auth = ""
-        if self.REDIS_PASSWORD:
-            auth = f"{self.REDIS_USER}:{quote_plus(self.REDIS_PASSWORD)}@" if self.REDIS_USER else f":{quote_plus(self.REDIS_PASSWORD)}@"
-        return f"redis://{auth}{self.REDIS_SERVER}:{self.REDIS_PORT}/{self.REDIS_DATABASE}"
+        if self.STORE_REDIS_PASSWORD:
+            auth = f"{self.STORE_REDIS_USERNAME}:{quote_plus(self.STORE_REDIS_PASSWORD)}@" if self.STORE_REDIS_USERNAME else f":{quote_plus(self.STORE_REDIS_PASSWORD)}@"
+        return f"redis://{auth}{self.STORE_REDIS_HOST}:{self.STORE_REDIS_PORT}/{self.STORE_REDIS_DB}"
 
 class AdminSettings(BaseSettings):
     """
@@ -201,7 +204,7 @@ class Settings(
     WebServerSettings,
     AuthenticationSettings,
     DatabaseSettings,
-    RedisSettings,
+    StoreSettings,
     AdminSettings,
 ):
     pass

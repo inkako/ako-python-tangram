@@ -1,7 +1,10 @@
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
+
 from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 
-from app.platform.config.settings import get_settings
+from app.platform.config.settings import Settings
 from app.platform.exception.exceptions import DomainError
 from app.platform.exception.handlers import (
     domain_exception_handler,
@@ -13,10 +16,8 @@ from app.platform.logging import get_logger
 
 logger = get_logger(__name__)
 
-settings = get_settings()
 
-
-def _register_middlewares(app):
+def _register_middlewares(app: FastAPI, settings: Settings):
     """
     Register all middlewares.
     """
@@ -58,14 +59,18 @@ def _register_exception_handlers(app: FastAPI):
 
 def create_app(
     router: APIRouter,
+    settings: Settings,
+    lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title=settings.APP_NAME,
+        lifespan=lifespan,
+
     )
 
     app.include_router(router)
 
-    _register_middlewares(app)
+    _register_middlewares(app, settings)
     _register_exception_handlers(app)
 
     return app

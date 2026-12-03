@@ -5,13 +5,24 @@ from pydantic import BaseModel
 from redis import WatchError
 from redis.asyncio import Redis
 
-from app.platform.config.settings import get_settings
-from app.platform.storage.base import AbstractStore
+from app.platform.config.settings import StoreSettings, get_settings
+from app.platform.auth.authn.storage.base import AbstractStore
 
 
 class RedisStore[T: BaseModel](AbstractStore[T]):
-    def __init__(self, url: str):
-        self.client = Redis.from_url(url, decode_responses=False)
+    def __init__(
+            self,
+            settings: StoreSettings,
+    ):
+        self.client = Redis(
+            host=settings.STORE_REDIS_HOST,
+            port=settings.STORE_REDIS_PORT,
+            db=settings.STORE_REDIS_DB,
+            username=settings.STORE_REDIS_USERNAME,
+            password=settings.STORE_REDIS_PASSWORD,
+            socket_timeout=settings.STORE_REDIS_CONNECT_TIMEOUT,
+            max_connections=settings.STORE_REDIS_POOL_SIZE,
+        )
 
     @override
     async def set(
@@ -60,6 +71,7 @@ class RedisStore[T: BaseModel](AbstractStore[T]):
             pipe.expire(key, expiration, gt=True)
             await pipe.execute()
 
+    @override
     async def smembers(self, key: str, model_class: type[T] | None = None) -> list[Any]:
         members = await self.client.smembers(key)
         if model_class is not None and issubclass(model_class, BaseModel):
@@ -110,9 +122,22 @@ class RedisStore[T: BaseModel](AbstractStore[T]):
     async def extend(self, key: str, expiration: int) -> bool:
         return await self.client.expire(key, expiration)
 
+    @override
+    async def ping(self) -> bool:
+        """Check if the store is available.
+
+        Returns:
+            True if the store is available, False otherwise.
+        """
+        try:
+            result = await self.client.ping()  # type: ignore[misc]
+            return bool(result)
+        except Exception:
+            return False
+
 
 settings = get_settings()
-redis_store = RedisStore(settings.REDIS_URL)
+redis_store = RedisStore(settings)
 
 
 def get_redis_store():

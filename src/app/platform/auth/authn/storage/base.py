@@ -69,3 +69,7 @@ class AbstractStore[T: BaseModel](ABC):
     @abstractmethod
     async def extend(self, key: str, expiration: int) -> bool:
         ...
+
+    @abstractmethod
+    async def ping(self) -> bool:
+        ...

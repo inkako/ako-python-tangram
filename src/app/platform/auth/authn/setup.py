@@ -2,7 +2,7 @@ from app.platform.auth.authn.co_authn import CoAuthn
 from app.platform.auth.authn.transports.session.transport import SessionTransport
 from app.platform.auth.users.service import get_user_service
 from app.platform.config.settings import get_settings
-from app.platform.storage.stores.redis import get_redis_store
+from app.platform.auth.authn.storage.stores import get_redis_store
 
 settings = get_settings()
 user_service = get_user_service()

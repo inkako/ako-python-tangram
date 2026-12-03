@@ -14,7 +14,7 @@ from app.platform.auth.authn.transports.session.routers import build_session_rou
 from app.platform.auth.users.models import User
 from app.platform.auth.users.service import UserService
 from app.platform.constant.enums import AccountStatusEnum
-from app.platform.storage.base import AbstractStore
+from app.platform.auth.authn.storage.base import AbstractStore
 
 logger = logging.getLogger(__name__)
 
