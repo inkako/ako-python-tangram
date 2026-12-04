@@ -1,5 +1,6 @@
 # ako-python-scaffold
-This is a scaffold for an AMP-Based Python Web Project. AMP stands for API, Modules, and Platform.
+This is an AMP-based scaffold, not a framework, for building Python web applications.
+AMP stands for API, Modules, and Platform.
 
 
 ## 项目常见三方库
