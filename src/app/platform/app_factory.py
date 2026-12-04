@@ -25,7 +25,8 @@ def lifespan_factory(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        """AsyncExitStack 是 contextlib 提供的异步上下文管理器栈：运行时按需把任意数量的清理动作（push_async_callback / enter_async_context）压栈，
+        """AsyncExitStack 是 contextlib 提供的异步上下文管理器栈：
+        运行时按需把任意数量的清理动作（push_async_callback / enter_async_context）压栈，
         离开 async with 时自动逆序 await 执行，把不确定的条件分支变成一层嵌套，同时保证异常/取消下清理不漏
 
         push_async_callback 只把回调压进栈底的 _exit_callbacks 队列，绝不执行它，立刻返回（返回的就是回调本身，所以也能当装饰器用）。
