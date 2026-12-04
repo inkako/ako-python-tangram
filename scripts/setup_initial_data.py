@@ -3,7 +3,7 @@ import asyncio
 from app.platform.auth.users.schemas import UserCreateSchema
 from app.platform.auth.users.service import get_user_service
 from app.platform.config.settings import get_settings
-from app.platform.database.session import local_async_session
+from app.platform.database.session import new_session
 from app.platform.logging import get_logger
 
 logger = get_logger(__name__)
@@ -25,7 +25,7 @@ async def create_first_superuser() -> None:
             logger.warning("Admin configuration is incomplete. Please check environment variables.")
             return
 
-        async with local_async_session() as session:
+        async with new_session() as session:
             user_create_schema = UserCreateSchema(
                 name=name,
                 email=email,

@@ -39,8 +39,8 @@ class StorageType(StrEnum):
     """Cache storage types."""
 
     REDIS = "redis"
-    MEMCACHED = "memcached"
-    MEMORY = "memory"
+    # MEMCACHED = "memcached"
+    # MEMORY = "memory"
 
 
 class RateLimiterStorage(StrEnum):

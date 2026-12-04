@@ -19,9 +19,9 @@ from app.platform.auth.authn.constants import (
     USER_INDEX_TTL_BUFFER_SECONDS,
 )
 from app.platform.auth.authn.core import SameSite
+from app.platform.auth.authn.storage.base import StorageBackend
 from app.platform.auth.authn.transports.session.schemas import CSRFToken, SessionData, UserAgentInfo
 from app.platform.logging import get_logger
-from app.platform.auth.authn.storage.base import AbstractStore
 from app.platform.util import utcnow
 from app.platform.util.http_utils import get_client_ip
 
@@ -31,7 +31,7 @@ logger = get_logger(__name__)
 class SessionManager:
     def __init__(
             self,
-            store: AbstractStore[SessionData],
+            store: StorageBackend[SessionData],
             *,
             csrf_enabled: bool,
             session_key_prefix: str,

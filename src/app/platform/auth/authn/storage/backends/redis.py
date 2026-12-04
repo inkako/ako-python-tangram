@@ -5,23 +5,28 @@ from pydantic import BaseModel
 from redis import WatchError
 from redis.asyncio import Redis
 
-from app.platform.config.settings import StoreSettings, get_settings
-from app.platform.auth.authn.storage.base import AbstractStore
+from app.platform.auth.authn.storage.base import StorageBackend
 
 
-class RedisStore[T: BaseModel](AbstractStore[T]):
+class RedisStore[T: BaseModel](StorageBackend[T]):
     def __init__(
             self,
-            settings: StoreSettings,
+            host: str,
+            port: int,
+            db: int | None,
+            username: str | None = None,
+            password: str | None = None,
+            socket_timeout: float | None = None,
+            max_connections: int | None = None,
     ):
         self.client = Redis(
-            host=settings.STORE_REDIS_HOST,
-            port=settings.STORE_REDIS_PORT,
-            db=settings.STORE_REDIS_DB,
-            username=settings.STORE_REDIS_USERNAME,
-            password=settings.STORE_REDIS_PASSWORD,
-            socket_timeout=settings.STORE_REDIS_CONNECT_TIMEOUT,
-            max_connections=settings.STORE_REDIS_POOL_SIZE,
+            host=host,
+            port=port,
+            db=db,
+            username=username,
+            password=password,
+            socket_timeout=socket_timeout,
+            max_connections=max_connections,
         )
 
     @override
@@ -135,10 +140,6 @@ class RedisStore[T: BaseModel](AbstractStore[T]):
         except Exception:
             return False
 
-
-settings = get_settings()
-redis_store = RedisStore(settings)
-
-
-def get_redis_store():
-    return redis_store
+    @override
+    async def close(self):
+        await self.client.aclose()

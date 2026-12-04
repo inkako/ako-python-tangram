@@ -1,18 +1,18 @@
 from app.platform.auth.authn.co_authn import CoAuthn
+from app.platform.auth.authn.storage.backend import get_storage
 from app.platform.auth.authn.transports.session.transport import SessionTransport
 from app.platform.auth.users.service import get_user_service
 from app.platform.config.settings import get_settings
-from app.platform.auth.authn.storage.stores import get_redis_store
-
-settings = get_settings()
-user_service = get_user_service()
-redis_store = get_redis_store()
 
 
 def _session_transport() -> SessionTransport:
+    settings = get_settings()
+    user_service = get_user_service()
+    store = get_storage()
+
     return SessionTransport(
         user_service=user_service,
-        store=redis_store,
+        store=store,
         csrf_enabled=settings.CSRF_PROTECTION_ENABLED,
         session_key_prefix=settings.SESSION_STORAGE_PREFIX,
         csrf_key_prefix=settings.CSRF_STORAGE_PREFIX,

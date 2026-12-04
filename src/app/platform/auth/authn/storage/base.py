@@ -5,7 +5,7 @@ from typing import Any
 from pydantic import BaseModel
 
 
-class AbstractStore[T: BaseModel](ABC):
+class StorageBackend[T: BaseModel](ABC):
 
     @abstractmethod
     async def set(
@@ -72,4 +72,9 @@ class AbstractStore[T: BaseModel](ABC):
 
     @abstractmethod
     async def ping(self) -> bool:
+        ...
+
+    @abstractmethod
+    async def close(self) -> None:
+        """Release any resources this backend holds."""
         ...

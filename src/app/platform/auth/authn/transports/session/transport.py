@@ -9,12 +9,12 @@ from starlette.responses import Response
 from app.platform.auth.authn.constants import CSRF_HEADER_NAME, REMEMBER_ME_META_KEY, SAFE_METHODS, SESSION_COOKIE_NAME
 from app.platform.auth.authn.core import AuthContext, Principal, Transport
 from app.platform.auth.authn.exceptions import CSRFException
+from app.platform.auth.authn.storage.base import StorageBackend
 from app.platform.auth.authn.transports.session.manager import SessionManager
 from app.platform.auth.authn.transports.session.routers import build_session_routes
 from app.platform.auth.users.models import User
 from app.platform.auth.users.service import UserService
 from app.platform.constant.enums import AccountStatusEnum
-from app.platform.auth.authn.storage.base import AbstractStore
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ class SessionTransport(Transport):
             self,
             *,
             user_service: UserService,
-            store: AbstractStore,
+            store: StorageBackend,
             csrf_enabled: bool,
             session_key_prefix: str,
             csrf_key_prefix: str | None = None,
