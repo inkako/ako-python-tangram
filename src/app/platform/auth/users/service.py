@@ -2,14 +2,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.platform.auth.users.models import User
 from app.platform.auth.users.repository import get_user_repo
-from app.platform.auth.users.schemas import UserCreateSchema
+from app.platform.auth.users.schemas import UserCreateSchema, UserUpdateSchema
 from app.platform.exception.exceptions import DuplicateValueException
 from app.platform.repository.base import BaseRepository
 from app.platform.util import get_password_hash
 
 
 class UserService:
-    def __init__(self, repository: BaseRepository):
+    def __init__(
+            self,
+            repository: BaseRepository[User, UserCreateSchema, UserUpdateSchema]
+    ):
         self.user_repo = repository
 
     async def user_exists(
