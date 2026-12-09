@@ -1,8 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Boolean, DateTime, MetaData, Uuid, false, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, MappedAsDataclass, mapped_column
 
 
@@ -42,31 +41,54 @@ class Base(DeclarativeBase, MappedAsDataclass):
         # Usage
         user = User(name="John Doe", email="john@example.com")
         ```
+
+    Constraint ownership:
+        Column-level rules split in two, and only one half belongs here.
+
+        - *Invariants* (``nullable=False``, uniqueness, foreign keys) are schema
+          concerns. Every write path must satisfy them -- ORM, raw SQL, a seed
+          script, a data migration or a hand-run statement -- and the database
+          is the only place that sees all of them.
+        - *Policy* (what value a column defaults to) is a business concern.
+          Express it with a Python-side ``default=`` and leave the ``DEFAULT``
+          clause out of the DDL, so the model and the schema stay in agreement
+          and ``--autogenerate`` stays quiet.
+
+        The single exception is a value only the server can authoritatively
+        produce, such as the row-creation timestamp below.
     """
-    pass
+    metadata = MetaData(naming_convention={
+        "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+        "ck": "ck_%(table_name)s_%(constraint_name)s",
+        "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+        "pk": "pk_%(table_name)s",
+        "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+    })
 
 
 class UUIDMixin:
     """Mixin to add UUID primary key to database models.
 
     This mixin provides a standardized UUID primary key for all database models,
-    ensuring consistent identification across the application with PostgreSQL's
-    built-in UUID generation capabilities.
+    ensuring consistent identification across the application.
 
     Features:
     - UUID4 primary key generation
-    - Server-side UUID generation fallback
     - Automatic initialization exclusion
-    - PostgreSQL-optimized UUID storage
+    - Dialect-agnostic UUID storage via SQLAlchemy's generic :class:`.Uuid`
+      type (native ``UUID`` on PostgreSQL, ``CHAR(32)`` elsewhere)
     - Consistent identification across services
 
     Attributes:
         uuid: The UUID primary key field with automatic generation.
 
     Note:
-        The UUID is generated using Python's uuid4() function by default,
-        with a PostgreSQL server-side fallback using gen_random_uuid().
-        This ensures UUID generation even if the client-side generation fails.
+        The value is generated application-side by ``uuid.uuid4()``, so no
+        database function is required at INSERT time. A server-side default
+        such as PostgreSQL's ``gen_random_uuid()`` was deliberately dropped:
+        it is not portable (MySQL and SQLite have no equivalent function), and
+        it would leave the schema carrying a vendor-specific assumption the
+        rest of this mixin avoids.
 
         The field is excluded from dataclass initialization (init=False)
         to prevent manual UUID assignment during model creation.
@@ -85,10 +107,9 @@ class UUIDMixin:
     """
 
     uuid: Mapped[uuid.UUID] = mapped_column(
-        UUID,
+        Uuid,
         primary_key=True,
         default=uuid.uuid4,
-        server_default=text("gen_random_uuid()"),
         init=False,
     )
 
@@ -138,7 +159,7 @@ class TimestampMixin:
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
-        server_default=text("NOW()"),
+        server_default=func.now(),
         nullable=False,
         init=False,
     )
@@ -209,6 +230,6 @@ class SoftDeletionMixin:
     is_deleted: Mapped[bool] = mapped_column(
         Boolean,
         default=False,
-        server_default=text("FALSE"),
+        server_default=false(),
         init=False,
     )

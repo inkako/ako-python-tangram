@@ -26,9 +26,21 @@ class UserService:
             self,
             db_session: AsyncSession,
             user_create_schema: UserCreateSchema,
+            *,
+            is_superuser: bool = False,
     ) -> User:
         """
         Create a new user.
+
+        Args:
+            db_session (AsyncSession): The database session.
+            user_create_schema (UserCreateSchema): Validated registration input.
+            is_superuser (bool): Grant administrator privileges.
+
+        Note:
+            ``is_superuser`` is keyword-only and is not a schema field, so it
+            cannot reach this method through a request body. Only trusted
+            callers (seed script, future admin endpoints) should pass ``True``.
         """
         username_exists = await self.user_repo.exists(db_session, username=user_create_schema.username)
         if username_exists:
@@ -42,10 +54,17 @@ class UserService:
         if phone_exists:
             raise DuplicateValueException("Phone already exists")
 
-        # Hash the password
-        user_create_schema.password = get_password_hash(user_create_schema.password)
+        # Hash on a copy: the caller's schema still carries the plaintext it was
+        # given, so it stays reusable and never leaks a hash through its logs.
+        create_schema = user_create_schema.model_copy(
+            update={"password": get_password_hash(user_create_schema.password)},
+        )
 
-        created_user = await self.user_repo.create(db_session, user_create_schema)
+        created_user = await self.user_repo.create(
+            db_session,
+            create_schema,
+            is_superuser=is_superuser,
+        )
 
         await db_session.commit()
 

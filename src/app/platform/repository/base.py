@@ -19,6 +19,7 @@ class BaseRepository[
             self,
             session: AsyncSession,
             create_schema: CreateSchemaType,
+            **extra_values,
     ) -> ModelType:
         """
         Create a new record in the database.
@@ -26,12 +27,18 @@ class BaseRepository[
         Args:
             session (AsyncSession): The database session.
             create_schema (CreateSchemaType): The schema for creating the record.
+            **extra_values: Server-computed column values applied on top of the
+                schema, for columns the input schema deliberately does not carry.
+
+        Note:
+            This is the only channel that can set a column a schema omits, so
+            callers must never populate ``extra_values`` from request data.
 
         Returns:
             ModelType: The created record.
         """
         create_data = create_schema.model_dump()
-        db_obj = self._model(**create_data)
+        db_obj = self._model(**create_data, **extra_values)
 
         session.add(db_obj)
         await session.flush()

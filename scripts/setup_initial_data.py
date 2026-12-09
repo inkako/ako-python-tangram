@@ -26,24 +26,37 @@ async def create_first_superuser() -> None:
             return
 
         async with new_session() as session:
+            if await user_service.user_exists(session, username):
+                logger.info("Superuser %s already exists, nothing to set up", username)
+                return
+
             user_create_schema = UserCreateSchema(
-                name=name,
-                email=email,
-                phone=phone,
                 username=username,
                 password=password,
+                email=email,
+                phone=phone,
+                name=name,
             )
-            created_user = await user_service.create_user(session, user_create_schema)
-            logger.info(f"Superuser created successfully: {created_user}")
+            created_user = await user_service.create_user(
+                session,
+                user_create_schema,
+                is_superuser=True,
+            )
+            # Keep the model out of the log: it renders the password hash.
+            logger.info(
+                "Superuser created successfully: id=%s, username=%s",
+                created_user.id,
+                created_user.username,
+            )
     except Exception as e:
-        logger.error(f"Error creating superuser: {e}")
+        logger.error("Error creating superuser: %s", e)
 
 
 async def setup_initial_data():
     """Set up initial data for the application."""
     logger.info("Setting up initial data...")
 
-    logger.info("Creating first superuser...")
+    logger.info("Ensuring the first superuser exists...")
     await create_first_superuser()
 
     logger.info("Initial data setup completed.")
