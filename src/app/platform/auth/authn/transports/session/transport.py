@@ -23,7 +23,6 @@ class SessionTransport(Transport):
     def __init__(
             self,
             *,
-            user_service: UserService,
             store: StorageBackend,
             csrf_enabled: bool,
             session_key_prefix: str,
@@ -37,7 +36,6 @@ class SessionTransport(Transport):
             cookie_secure: bool = True,
             cookie_samesite: str = "lax",
     ):
-        super().__init__(user_service=user_service)
         self.manager = SessionManager(
             store,
             csrf_enabled=csrf_enabled,
@@ -60,13 +58,13 @@ class SessionTransport(Transport):
     @override
     async def _authenticate_password(
             self,
-            db: AsyncSession,
             identifier: str,
             password: str,
+            user_service: UserService,
             *,
             request: Request,
     ) -> User:
-        return await super()._authenticate_password(db, identifier, password, request=request)
+        return await super()._authenticate_password(identifier, password, user_service, request=request)
 
     @override
     async def _complete_login(
@@ -74,6 +72,7 @@ class SessionTransport(Transport):
             request: Request,
             response: Response,
             user: User,
+            user_service: UserService,
             options: dict[str, Any],
     ) -> dict[str, Any]:
         remember_me = bool(options.get("remember_me"))
@@ -113,7 +112,7 @@ class SessionTransport(Transport):
         if auth_context.enforce_csrf:
             await self.enforce_csrf(auth_context.request, session_id)
 
-        user = await auth_context.resolve_user(session_data.user_id, self.user_service)
+        user = await auth_context.resolve_user(session_data.user_id)
 
         if (user is None
                 or user.account_status != AccountStatusEnum.ACTIVE):

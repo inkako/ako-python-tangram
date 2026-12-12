@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request
 from app.platform.auth.authn.account.routers import build_account_routes
 from app.platform.auth.authn.core import Principal, Transport
 from app.platform.auth.authn.resolution import PrincipalResolver
-from app.platform.dependency import AsyncSessionDep
+from app.platform.auth.users.dependencies import UserServiceDep
 from app.platform.exception import UnauthenticatedException
 from app.platform.logging import get_logger
 
@@ -21,10 +21,10 @@ class CoAuthn:
     async def current_user(
             self,
             request: Request,
-            db_session: AsyncSessionDep,
+            user_service: UserServiceDep,
     ) -> Principal:
         """Get the current user."""
-        principal = await self._resolver.resolve(request, db_session)
+        principal = await self._resolver.resolve(request, user_service)
         if principal is None:
             raise UnauthenticatedException("Not authenticated")
         return principal

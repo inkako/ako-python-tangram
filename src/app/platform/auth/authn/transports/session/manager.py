@@ -18,7 +18,6 @@ from app.platform.auth.authn.constants import (
     USER_INDEX_INFIX,
     USER_INDEX_TTL_BUFFER_SECONDS,
 )
-from app.platform.auth.authn.core import SameSite
 from app.platform.auth.authn.storage.base import StorageBackend
 from app.platform.auth.authn.transports.session.schemas import CSRFToken, SessionData, UserAgentInfo
 from app.platform.logging import get_logger
@@ -44,7 +43,7 @@ class SessionManager:
             remember_me_days: int | None = None,
             max_sessions_per_user: int | None = None,
             cookie_secure: bool = True,
-            cookie_samesite: SameSite = "lax",
+            cookie_samesite: str = "lax",
             cookie_path: str = "/",
     ):
         self.store = store

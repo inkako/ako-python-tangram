@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal
+from typing import Any
 
 from fastapi import APIRouter
 from fastapi.security import OAuth2PasswordRequestForm
@@ -12,55 +12,9 @@ from app.platform.constant.enums import AccountStatusEnum
 from app.platform.exception import UnauthenticatedException
 from app.platform.logging import get_logger
 from app.platform.util import canonical_identifier, verify_password
-
-if TYPE_CHECKING:
-    from sqlalchemy.ext.asyncio import AsyncSession
-
-    from app.platform.auth.users.service import UserService
+from app.platform.auth.users.service import UserService
 
 logger = get_logger(__name__)
-
-# Valid values for the cookie ``SameSite`` attribute (mirrors Starlette).
-SameSite = Literal["lax", "strict", "none"]
-
-
-@dataclass
-class CookieConfig:
-    secure: bool
-    samesite: str
-    path: str
-
-
-@dataclass
-class AuthContext:
-    request: Request
-    db_session: "AsyncSession"
-    enforce_csrf: bool
-    _cache: dict[Any, Any] = field(default_factory=dict)
-
-    async def resolve_user(self, user_id: Any, user_service: "UserService"):
-        """Shared identity resolver - load the user row for ``user_id`` (cached per request)."""
-        if user_id in self._cache:
-            return self._cache[user_id]
-
-        user = await user_service.get_by_id(self.db_session, user_id)
-        self._cache[user_id] = user
-        return user
-
-    @staticmethod
-    def build_principal(
-            *,
-            user_id: Any,
-            user: User,
-            metadata: dict[str, Any] | None = None,
-    ) -> "Principal":
-        """Construct a Principal, filling status flags from the user row."""
-        return Principal(
-            user_id=user_id,
-            user=user,
-            is_superuser=user.is_superuser if user is not None else False,
-            metadata=metadata or {},
-        )
 
 
 @dataclass(frozen=True)
@@ -71,27 +25,56 @@ class Principal:
     metadata: dict[str, Any] = field(default_factory=dict)
 
 
-class Transport(ABC):
-    def __init__(
-            self,
-            user_service: UserService,
-    ):
-        self.user_service = user_service
+@dataclass
+class AuthContext:
+    request: Request
+    user_service: UserService
+    enforce_csrf: bool
+    _cache: dict[Any, Any] = field(default_factory=dict)
 
+    async def resolve_user(
+            self,
+            user_id: Any,
+    ) -> User | None:
+        """Shared identity resolver - load the user row for ``user_id`` (cached per request)."""
+        if user_id in self._cache:
+            return self._cache[user_id]
+
+        user = await self.user_service.get_by_id(user_id)
+        self._cache[user_id] = user
+        return user
+
+    @staticmethod
+    def build_principal(
+            *,
+            user_id: Any,
+            user: User | None,
+            metadata: dict[str, Any] | None = None,
+    ) -> Principal:
+        """Construct a Principal, filling status flags from the user row."""
+        return Principal(
+            user_id=user_id,
+            user=user,
+            is_superuser=user.is_superuser if user is not None else False,
+            metadata=metadata or {},
+        )
+
+
+class Transport(ABC):
     def contributes_routes(self) -> APIRouter | None:
         return None
 
     async def _authenticate_password(
             self,
-            db: AsyncSession,
             identifier: str,
             password: str,
+            user_service: UserService,
             *,
             request: Request,
     ) -> User:
         login_id = canonical_identifier(identifier)
 
-        user = await self.user_service.get(db, username=login_id)
+        user = await user_service.get(username=login_id)
         if user is None:
             logger.warning("Invalid username: %s", login_id)
             raise UnauthenticatedException("Invalid username or password")
@@ -113,23 +96,24 @@ class Transport(ABC):
             request: Request,
             response: Response,
             user: User,
+            user_service: UserService,
             options: dict[str, Any],
     ) -> dict[str, Any]:
         raise NotImplementedError(f"The {self.__class__.__name__!r} transport doesn't issue login credentials.")
 
     async def password_login(
             self,
-            db: AsyncSession,
             form_data: OAuth2PasswordRequestForm,
+            user_service: UserService,
             *,
             request: Request,
             response: Response,
             options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         user = await self._authenticate_password(
-            db,
             form_data.username,
             form_data.password,
+            user_service,
             request=request,
         )
 
@@ -137,6 +121,7 @@ class Transport(ABC):
             request,
             response,
             user,
+            user_service,
             options or {},
         )
 

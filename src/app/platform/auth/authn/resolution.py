@@ -1,7 +1,7 @@
-from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.platform.auth.authn.core import AuthContext, Principal, Transport
+from app.platform.auth.users.service import UserService
 
 
 class PrincipalResolver:
@@ -14,7 +14,7 @@ class PrincipalResolver:
     async def resolve(
             self,
             request: Request,
-            db_session: AsyncSession,
+            user_service: UserService,
             *,
             enforce_csrf: bool = True,
     ) -> Principal | None:
@@ -22,7 +22,7 @@ class PrincipalResolver:
         # cache todo
 
         # construct an authentication context
-        ctx = self._auth_ctx(request, db_session, enforce_csrf)
+        ctx = self._auth_ctx(request, user_service, enforce_csrf)
 
         # get principal by authenticate with transport
         return await self.transport.authenticate(ctx)
@@ -31,11 +31,11 @@ class PrincipalResolver:
     def _auth_ctx(
             cls,
             request: Request,
-            db_session: AsyncSession,
+            user_service: UserService,
             enforce_csrf: bool,
     ) -> AuthContext:
         return AuthContext(
             request=request,
-            db_session=db_session,
+            user_service=user_service,
             enforce_csrf=enforce_csrf,
         )

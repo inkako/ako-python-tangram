@@ -7,7 +7,7 @@ from app.platform.auth.users.service import UserService
 from app.platform.dependency import AsyncSessionDep
 
 
-def get_user_service(self, db_session: AsyncSessionDep) -> UserService:
+def get_user_service(db_session: AsyncSessionDep) -> UserService:
     return UserService(UserRepository(db_session))
 
 

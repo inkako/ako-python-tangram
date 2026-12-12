@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 from fastapi import APIRouter, Form, Request, Response
 
 from app.platform.auth.authn.dependencies import OAuth2FormDep
+from app.platform.auth.users.service import UserService
 from app.platform.dependency import AsyncSessionDep
 from app.platform.exception import ForbiddenException
 from app.platform.logging import get_logger
@@ -22,7 +23,7 @@ def build_session_routes(transport: "SessionTransport") -> APIRouter:
             request: Request,
             response: Response,
             form_data: OAuth2FormDep,
-            db: AsyncSessionDep,
+            user_service: UserService,
             remember_me: Annotated[bool, Form()] = False,
     ) -> dict[str, Any]:
         """Login endpoint to get session cookies."""
@@ -31,7 +32,7 @@ def build_session_routes(transport: "SessionTransport") -> APIRouter:
             raise ForbiddenException("Cross-site login are not allowed.")
 
         return await transport.password_login(
-            db=db,
+            user_service=user_service,
             request=request,
             response=response,
             form_data=form_data,

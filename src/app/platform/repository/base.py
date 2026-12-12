@@ -14,15 +14,15 @@ class BaseRepository[
 ]:
     def __init__(
             self,
-            model: type[ModelType],
-            db_session: AsyncSession,
+            model_class: type[ModelType],
+            db_session: AsyncSession | None = None,
     ):
-        self._model = model
+        self._model_class = model_class
         self._db_session = db_session
 
     async def create(
             self,
-            session: AsyncSession,
+            db_session: AsyncSession,
             create_schema: CreateSchemaType,
             **extra_values,
     ) -> ModelType:
@@ -30,7 +30,7 @@ class BaseRepository[
         Create a new record in the database.
 
         Args:
-            session (AsyncSession): The database session.
+            db_session (AsyncSession): The database session.
             create_schema (CreateSchemaType): The schema for creating the record.
             **extra_values: Server-computed column values applied on top of the
                 schema, for columns the input schema deliberately does not carry.
@@ -42,20 +42,20 @@ class BaseRepository[
         Returns:
             ModelType: The created record.
         """
-        session = session or self._db_session
+        db_session = db_session or self._db_session
 
         create_data = create_schema.model_dump()
-        db_obj = self._model(**create_data, **extra_values)
+        db_obj = self._model_class(**create_data, **extra_values)
 
-        session.add(db_obj)
-        await session.flush()
-        await session.refresh(db_obj)
+        db_session.add(db_obj)
+        await db_session.flush()
+        await db_session.refresh(db_obj)
 
         return db_obj
 
     async def get(
             self,
-            session: AsyncSession,
+            db_session: AsyncSession,
             *args,
             **kwargs,
     ) -> ModelType | None:
@@ -63,22 +63,22 @@ class BaseRepository[
         Get a record.
 
         Args:
-            session (AsyncSession): The database session.
+            db_session (AsyncSession): The database session.
             *args: Filter criteria. (e.g: .filter(User.name == "Alice", User.age > 18), operator overload)
             **kwargs: Filter equal conditions. (e.g: .filter_by(name="Alice", age=18)
 
         Returns:
             ModelType | None: The record if found, otherwise None.
         """
-        session = session or self._db_session
+        db_session = db_session or self._db_session
 
-        stmt = select(self._model).filter(*args).filter_by(**kwargs)
-        result = await session.execute(stmt)
+        stmt = select(self._model_class).filter(*args).filter_by(**kwargs)
+        result = await db_session.execute(stmt)
         return result.scalars().first()
 
     async def get_all(
             self,
-            session: AsyncSession,
+            db_session: AsyncSession,
             *args,
             **kwargs,
     ) -> Sequence[ModelType]:
@@ -86,22 +86,22 @@ class BaseRepository[
         Get all records that match the given criteria.
 
         Args:
-            session (AsyncSession): The database session.
+            db_session (AsyncSession): The database session.
             *args: Filter criteria. (e.g: .filter(User.name == "Alice", User.age > 18))
             **kwargs: Filter equal conditions. (e.g: .filter_by(name="Alice", age=18)
 
         Returns:
             Sequence[ModelType]: The list of records.
         """
-        session = session or self._db_session
+        db_session = db_session or self._db_session
 
-        stmt = select(self._model).filter(*args).filter_by(**kwargs)
-        result = await session.execute(stmt)
+        stmt = select(self._model_class).filter(*args).filter_by(**kwargs)
+        result = await db_session.execute(stmt)
         return result.scalars().all()
 
     async def get_multi(
             self,
-            session: AsyncSession,
+            db_session: AsyncSession,
             *args,
             offset: int = 0,
             limit: int = 20,
@@ -111,7 +111,7 @@ class BaseRepository[
         Get multiple records that match the given criteria.
 
         Args:
-            session (AsyncSession): The database session.
+            db_session (AsyncSession): The database session.
             *args: Filter criteria. (e.g: .filter(User.name == "Alice", User.age > 18))
             offset (int): The offset for pagination.
             limit (int): The limit for pagination.
@@ -120,21 +120,21 @@ class BaseRepository[
         Returns:
             list[ModelType]: The list of records.
         """
-        session = session or self._db_session
+        db_session = db_session or self._db_session
 
         stmt = (
-            select(self._model)
+            select(self._model_class)
             .filter(*args)
             .filter_by(**kwargs)
             .offset(offset)
             .limit(limit)
         )
-        result = await session.execute(stmt)
+        result = await db_session.execute(stmt)
         return result.scalars().all()
 
     async def update(
             self,
-            session: AsyncSession,
+            db_session: AsyncSession,
             *,
             update_schema: UpdateSchemaType,
             db_obj: ModelType | None = None,
@@ -144,7 +144,7 @@ class BaseRepository[
         Update a record.
 
         Args:
-            session (AsyncSession): The database session.
+            db_session (AsyncSession): The database session.
             update_schema (UpdateSchemaType): The schema for updating the record.
             db_obj (ModelType | None): The record to update.
             **kwargs: Filter equal conditions. (e.g: .filter_by(name="Alice", age=18)
@@ -152,9 +152,9 @@ class BaseRepository[
         Returns:
             ModelType | None: The updated record if found, otherwise None.
         """
-        session = session or self._db_session
+        db_session = db_session or self._db_session
 
-        db_obj = db_obj or await self.get(session, **kwargs)
+        db_obj = db_obj or await self.get(db_session, **kwargs)
 
         if db_obj is not None:
             update_data = update_schema.model_dump(exclude_unset=True)
@@ -163,33 +163,33 @@ class BaseRepository[
                 if hasattr(db_obj, field):
                     setattr(db_obj, field, value)
 
-            await session.flush()
-            await session.refresh(db_obj)
+            await db_session.flush()
+            await db_session.refresh(db_obj)
 
         return db_obj
 
     async def exists(
             self,
-            session: AsyncSession,
+            db_session: AsyncSession,
             *args,
             **kwargs,
     ) -> bool:
-        session = session or self._db_session
+        db_session = db_session or self._db_session
 
-        return await self.get(session, *args, **kwargs) is not None
+        return await self.get(db_session, *args, **kwargs) is not None
 
     async def delete(
             self,
-            session: AsyncSession,
+            db_session: AsyncSession,
             *args,
             db_obj: ModelType | None = None,
             **kwargs,
     ):
-        session = session or self._db_session
+        db_session = db_session or self._db_session
 
-        db_obj = db_obj or await self.get(session, *args, **kwargs)
+        db_obj = db_obj or await self.get(db_session, *args, **kwargs)
 
-        await session.delete(db_obj)
-        await session.flush()
+        await db_session.delete(db_obj)
+        await db_session.flush()
 
         return db_obj
