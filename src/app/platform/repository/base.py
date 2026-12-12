@@ -12,8 +12,13 @@ class BaseRepository[
     CreateSchemaType: BaseModel,
     UpdateSchemaType: BaseModel,
 ]:
-    def __init__(self, model: type[ModelType]):
+    def __init__(
+            self,
+            model: type[ModelType],
+            db_session: AsyncSession,
+    ):
         self._model = model
+        self._db_session = db_session
 
     async def create(
             self,
@@ -37,6 +42,8 @@ class BaseRepository[
         Returns:
             ModelType: The created record.
         """
+        session = session or self._db_session
+
         create_data = create_schema.model_dump()
         db_obj = self._model(**create_data, **extra_values)
 
@@ -63,6 +70,8 @@ class BaseRepository[
         Returns:
             ModelType | None: The record if found, otherwise None.
         """
+        session = session or self._db_session
+
         stmt = select(self._model).filter(*args).filter_by(**kwargs)
         result = await session.execute(stmt)
         return result.scalars().first()
@@ -84,6 +93,8 @@ class BaseRepository[
         Returns:
             Sequence[ModelType]: The list of records.
         """
+        session = session or self._db_session
+
         stmt = select(self._model).filter(*args).filter_by(**kwargs)
         result = await session.execute(stmt)
         return result.scalars().all()
@@ -109,6 +120,8 @@ class BaseRepository[
         Returns:
             list[ModelType]: The list of records.
         """
+        session = session or self._db_session
+
         stmt = (
             select(self._model)
             .filter(*args)
@@ -139,6 +152,8 @@ class BaseRepository[
         Returns:
             ModelType | None: The updated record if found, otherwise None.
         """
+        session = session or self._db_session
+
         db_obj = db_obj or await self.get(session, **kwargs)
 
         if db_obj is not None:
@@ -159,6 +174,8 @@ class BaseRepository[
             *args,
             **kwargs,
     ) -> bool:
+        session = session or self._db_session
+
         return await self.get(session, *args, **kwargs) is not None
 
     async def delete(
@@ -168,6 +185,8 @@ class BaseRepository[
             db_obj: ModelType | None = None,
             **kwargs,
     ):
+        session = session or self._db_session
+
         db_obj = db_obj or await self.get(session, *args, **kwargs)
 
         await session.delete(db_obj)

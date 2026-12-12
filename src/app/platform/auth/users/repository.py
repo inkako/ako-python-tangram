@@ -4,11 +4,5 @@ from app.platform.repository import BaseRepository
 
 
 class UserRepository(BaseRepository[User, UserCreateSchema, UserUpdateSchema]):
-    ...
-
-
-user_repo = UserRepository(User)
-
-
-def get_user_repo():
-    return user_repo
+    def __init__(self, session):
+        super().__init__(User, session)

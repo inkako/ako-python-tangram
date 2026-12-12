@@ -1,7 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.platform.auth.users.models import User
-from app.platform.auth.users.repository import get_user_repo
 from app.platform.auth.users.schemas import UserCreateSchema, UserUpdateSchema
 from app.platform.exception.exceptions import DuplicateValueException
 from app.platform.repository.base import BaseRepository
@@ -11,14 +10,14 @@ from app.platform.util import get_password_hash
 class UserService:
     def __init__(
             self,
-            repository: BaseRepository[User, UserCreateSchema, UserUpdateSchema]
+            repository: BaseRepository[User, UserCreateSchema, UserUpdateSchema],
     ):
         self.user_repo = repository
 
     async def user_exists(
             self,
-            db_session: AsyncSession,
             username: str,
+            db_session: AsyncSession | None = None,
     ) -> bool:
         """
         Check if a user exists.
@@ -27,10 +26,10 @@ class UserService:
 
     async def create_user(
             self,
-            db_session: AsyncSession,
             user_create_schema: UserCreateSchema,
             *,
             is_superuser: bool = False,
+            db_session: AsyncSession | None = None,
     ) -> User:
         """
         Create a new user.
@@ -75,22 +74,14 @@ class UserService:
 
     async def get(
             self,
-            db_session: AsyncSession,
             username: str,
+            db_session: AsyncSession | None = None,
     ) -> User:
         return await self.user_repo.get(db_session, username=username)
 
     async def get_by_id(
             self,
-            db_session: AsyncSession,
             user_id: int,
+            db_session: AsyncSession | None = None,
     ) -> User | None:
         return await self.user_repo.get(db_session, id=user_id)
-
-
-user_repo = get_user_repo()
-user_service = UserService(user_repo)
-
-
-def get_user_service():
-    return user_service
