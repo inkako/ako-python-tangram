@@ -1,5 +1,5 @@
 import logging
-from typing import Any, override
+from typing import Any, Literal, override
 
 from fastapi import APIRouter
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,7 +34,7 @@ class SessionTransport(Transport):
             max_sessions_per_user: int | None = None,
             cookie_path: str = "/",
             cookie_secure: bool = True,
-            cookie_samesite: str = "lax",
+            cookie_samesite: Literal["lax", "strict", "none"] = "lax",
     ):
         self.manager = SessionManager(
             store,

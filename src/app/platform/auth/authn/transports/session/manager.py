@@ -2,7 +2,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 from starlette.requests import Request
@@ -43,7 +43,7 @@ class SessionManager:
             remember_me_days: int | None = None,
             max_sessions_per_user: int | None = None,
             cookie_secure: bool = True,
-            cookie_samesite: str = "lax",
+            cookie_samesite: Literal["lax", "strict", "none"] = "lax",
             cookie_path: str = "/",
     ):
         self.store = store

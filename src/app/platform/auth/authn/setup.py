@@ -1,3 +1,5 @@
+from typing import Literal, cast
+
 from app.platform.auth.authn.co_authn import CoAuthn
 from app.platform.auth.authn.storage.backend import get_storage
 from app.platform.auth.authn.transports.session.transport import SessionTransport
@@ -18,7 +20,7 @@ def _session_transport() -> SessionTransport:
         max_sessions_per_user=settings.MAX_SESSIONS_PER_USER,
         cookie_path=settings.COOKIE_PATH,
         cookie_secure=settings.COOKIE_SECURE,
-        cookie_samesite=settings.COOKIE_SAMESITE,
+        cookie_samesite=cast(Literal["lax", "strict", "none"], settings.COOKIE_SAMESITE),
     )
 
 
